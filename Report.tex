@@ -1,0 +1,459 @@
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{geometry}
+\usepackage{float}
+\usepackage{listings}
+\usepackage{color}
+
+\geometry{a4paper, margin=1in}
+
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\footnotesize\ttfamily,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=2
+}
+\lstset{style=mystyle}
+
+\begin{document}
+
+\begin{titlepage}
+    \centering
+    \vspace*{\fill}
+    \Huge\bfseries
+    Design and Calibration of a Magnetic Vibration Sensor Based on Faraday's Law\\
+    \vspace{8cm}
+    \LARGE
+    Mohammad Javad Mohammadi (810600129)\\
+    Mohammad Mahdi Hemmati (810601288)\\
+    \vspace{2cm}
+    \large
+    Measurement Systems
+    \vfill
+    {\large \today}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\begin{abstract}
+    This report details the design, fabrication, and calibration of a low-cost magnetic vibration sensor. The sensor operates on the principle of Faraday's Law of electromagnetic induction, where the motion of a permanent magnet relative to a coil induces a measurable voltage. An Arduino microcontroller is used to acquire the signal and perform frequency analysis to determine the vibration frequency in the 1-10 Hz range. The system was calibrated using a known vibration source, and the results demonstrate a reliable method for measuring low-frequency vibrations.
+\end{abstract}
+
+\section{Introduction}
+The objective of this project is to design, build, and calibrate a homemade magnetic vibration sensor capable of detecting and measuring vibration frequencies between 1-10 Hz. The sensor leverages Faraday's Law of Electromagnetic Induction. The project encompasses the physical fabrication of the sensor, integration with an Arduino for data acquisition, and a calibration process to validate its measurements against known frequencies.
+
+\section{Theoretical Background}
+The fundamental principle governing the operation of this sensor is Faraday's Law of Electromagnetic Induction. This law states that any change in the magnetic environment of a coil of wire will cause a voltage (electromotive force or EMF) to be "induced" in the coil. The induced EMF, $\epsilon$, is proportional to the rate of change of the magnetic flux ($\Phi_B$) through the coil.
+
+The mathematical representation of Faraday's Law is:
+\begin{equation}
+    \epsilon = -N \frac{d\Phi_B}{dt}
+\end{equation}
+Where:
+\begin{itemize}
+    \item $\epsilon$ is the electromotive force (EMF) in volts.
+    \item $N$ is the number of turns in the coil.
+    \item $\Phi_B$ is the magnetic flux in webers, which is the measure of the magnetic field passing through a given area.
+    \item $\frac{d\Phi_B}{dt}$ is the rate of change of magnetic flux.
+\end{itemize}
+
+\subsection{Signal Generation from Magnet Motion}
+The induced voltage $\epsilon$ is directly dependent on the rate of change of the magnetic flux. Using the chain rule, we can express this relationship in terms of the magnet's velocity. If we consider the magnet's position relative to the coil as $z(t)$, the magnetic flux $\Phi_B$ is a function of this position. Therefore:
+\begin{equation}
+    \epsilon(t) = -N \frac{d\Phi_B(z)}{dz} \frac{dz}{dt}
+\end{equation}
+Here, $\frac{d\Phi_B}{dz}$ represents the spatial gradient of the magnetic flux, and $\frac{dz}{dt}$ is the velocity of the magnet. This equation reveals that the induced voltage is proportional to the magnet's velocity. The shape of the output signal is thus determined by the nature of the magnet's motion.
+
+\subsubsection{Continuous Vibration (Motor Setup)}
+In our calibration setup, the magnet rotates with the motor, causing its distance $z(t)$ from the coil to vary periodically. This motion can be approximated as simple harmonic motion:
+\begin{equation}
+    z(t) = z_0 + A \cos(\omega t)
+\end{equation}
+where $z_0$ is the mean distance, $A$ is the amplitude of motion, and $\omega = 2\pi f$ is the angular frequency. The velocity of the magnet is then:
+\begin{equation}
+    v(t) = \frac{dz}{dt} = -A\omega \sin(\omega t)
+\end{equation}
+Since the induced voltage $\epsilon(t)$ is proportional to this velocity, the output signal is also a sinusoidal wave:
+\begin{equation}
+    \epsilon(t) \propto -A\omega \sin(\omega t)
+\end{equation}
+This explains why the steady rotation of the motor produces a clean, continuous sinusoidal voltage in the coil, with a frequency identical to the motor's rotational frequency. The voltage is at its maximum positive or negative peak when the magnet is moving at its highest speed (passing the midpoint), and it is zero when the magnet momentarily stops at its points of minimum and maximum distance from the coil.
+
+\subsubsection{Damped Vibration (Cantilever)}
+If the sensor were based on a freely vibrating cantilever beam (e.g., after being plucked), its motion would be a damped harmonic oscillation due to energy loss from air resistance and internal friction. The position would be described by:
+\begin{equation}
+    z(t) = z_0 + A e^{-\zeta \omega_n t} \cos(\omega_d t)
+\end{equation}
+where $A e^{-\zeta \omega_n t}$ is the exponentially decaying amplitude and $\omega_d$ is the damped natural frequency. The velocity of the magnet in this case would also be a decaying sinusoid. Consequently, the induced voltage would be a damped sinusoidal wave:
+\begin{equation}
+    \epsilon(t) \propto e^{-\zeta \omega_n t} \sin(\omega_d t)
+\end{equation}
+The amplitude of the voltage signal would decay exponentially over time, while the frequency of the wave would correspond to the damped natural frequency of the cantilever system.
+
+\section{Sensor Design and Fabrication}
+The core of the sensor consists of two main components: a stationary coil of wire and a permanent magnet, where relative motion between the two induces a voltage. The project explores two configurations: a free-vibrating cantilever for detecting transient events and a motor-driven system for controlled calibration.
+
+The primary sensor design is based on a cantilever system, as shown in Figure \ref{fig:cantilever_closeup}. In this configuration, a permanent magnet is mounted at the free end of a flexible beam. When the beam is displaced from its equilibrium position and released, it oscillates at its natural frequency. This mechanical vibration causes the magnet to move vertically in relation to the stationary coil positioned directly beneath it. The resulting change in magnetic flux induces a voltage in the coil that mirrors the beam's damped harmonic motion, allowing for the measurement of transient vibrations.
+
+For calibration, a more controlled and repeatable vibration source was constructed (Figure \ref{fig:motor_closeup}). This setup utilizes a DC motor with a magnet attached to its rotating shaft. As the motor spins, the magnet's distance from the coil changes in a periodic, sinusoidal manner. To precisely control the frequency of this motion, the motor is powered by a 12V adapter through a PWM (Pulse Width Modulation) signal generator, allowing for fine adjustments to its rotational speed. To establish a ground truth for the vibration frequency, the motor's speed is accurately measured using an opto switch, which functions as a simple encoder. The opto switch detects each full rotation of the motor shaft, enabling a precise calculation of its Revolutions Per Minute (RPM). This RPM value is then converted to frequency in Hertz ($f = \text{RPM} / 60$).
+
+The complete physical assembly, showing the interconnection of all components, is depicted in Figure \ref{fig:setup}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{Project/Cantilever_Closeup.png}
+    \caption{A close-up view of the cantilever beam with the attached permanent magnet positioned over the coil.}
+    \label{fig:cantilever_closeup}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{Project/Motor_Closeup.png}
+    \caption{A close-up view of the DC motor calibration source with its attached magnet and the opto switch encoder.}
+    \label{fig:motor_closeup}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{Project/Setup.jpg}
+    \caption{Photograph of the complete experimental setup, including the sensor, Arduino, and vibration source.}
+    \label{fig:setup}
+\end{figure}
+
+\section{Circuit Implementation and Data Acquisition}
+The electronic subsystem is responsible for capturing the raw analog signal from the sensor, conditioning it for measurement, and converting it into digital data for analysis. This process involves careful component selection, filtering, amplification, and interfacing with a microcontroller.
+
+\subsection{Coil Selection}
+Instead of fabricating a custom coil, we opted to use one of the windings from a small, readily available transformer. This approach offers several advantages over a homemade coil, including higher robustness, better insulation, and more consistent electrical properties due to its professional manufacturing. By using an existing transformer winding as the induction coil, we ensured a reliable and clean signal source for the subsequent stages of the circuit.
+
+\subsection{Signal Conditioning}
+The raw voltage induced in the coil is characterized by a low amplitude and potential high-frequency noise. A two-stage signal conditioning circuit was designed to prepare the signal for the Arduino's Analog-to-Digital Converter (ADC).
+
+\subsubsection{Low-Pass Filtering}
+The first stage is a passive RC low-pass filter designed to eliminate noise and interference above the frequency range of interest (1-10 Hz). The filter was constructed using a 10 k$\Omega$ resistor and a 1 $\mu$F capacitor. The cut-off frequency ($f_c$) of this filter is calculated as:
+\begin{equation}
+    f_c = \frac{1}{2\pi RC} = \frac{1}{2\pi (10 \times 10^3 \, \Omega)(1 \times 10^{-6} \, \text{F})} \approx 15.9 \, \text{Hz}
+\end{equation}
+This cut-off frequency is ideal for the project, as it effectively passes the desired 1-10 Hz vibration signals while attenuating higher-frequency noise. The schematic for the filter is shown in Figure \ref{fig:circuit_filter}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\textwidth]{Project/circuit_filter.png}
+    \caption{Schematic of the RC low-pass filter.}
+    \label{fig:circuit_filter}
+\end{figure}
+
+\subsubsection{Amplification}
+Following the filter, the signal is fed into a non-inverting operational amplifier (op-amp) circuit. This stage serves two critical purposes: impedance matching and signal amplification. The high input impedance of the op-amp prevents it from loading the preceding RC filter and sensor coil, ensuring maximum signal voltage is transferred. Concurrently, its low output impedance is ideal for driving the input of the Arduino's ADC.
+
+The gain of the amplifier was determined experimentally to provide a robust signal level without causing saturation (clipping) at the highest vibration amplitudes. A gain of 11 was found to be optimal and was achieved using a 10 k$\Omega$ feedback resistor ($R_f$) and a 1 k$\Omega$ input resistor ($R_{in}$). The theoretical gain ($G$) is calculated as:
+\begin{equation}
+    G = 1 + \frac{R_f}{R_{in}} = 1 + \frac{10 \, \text{k}\Omega}{1 \, \text{k}\Omega} = 11
+\end{equation}
+This amplification boosts the signal's voltage to a level that can be more accurately resolved by the Arduino's ADC. The op-amp schematic is presented in Figure \ref{fig:circuit_opamp}. As previously discussed, this stage also provides the necessary DC bias to shift the signal into the Arduino's positive voltage range.
+
+\begin{figure}[H]
+    \centering
+    % Placeholder for the op-amp circuit schematic
+    \includegraphics[width=0.6\textwidth]{Project/circuit_opamp.png}
+    \caption{Schematic of the non-inverting op-amp with a gain of 11.}
+    \label{fig:circuit_opamp}
+\end{figure}
+
+\subsection{Data Acquisition}
+The conditioned analog signal is read by the Arduino Uno's built-in 10-bit ADC. To ensure sufficient temporal resolution for analyzing signals up to 10 Hz, a sampling rate of 1 kHz was implemented. To synchronize data collection between the Arduino and the analysis software (MATLAB), a push button was added to the circuit. When pressed, the Arduino sends a "Start Sampling" command via the serial port. This acts as a trigger for MATLAB to begin recording the incoming data stream, ensuring that the collected data corresponds precisely to the desired measurement interval.
+
+\section{Arduino Interface and Data Logging}
+The data acquisition and real-time monitoring for this project are managed by a system consisting of an Arduino Uno microcontroller and a MATLAB script running on a host computer. The Arduino is responsible for sampling the sensor, measuring the motor's frequency, and sending data, while MATLAB controls the logging process and performs post-acquisition analysis.
+
+\subsection{Arduino Firmware}
+The Arduino is programmed to perform several concurrent tasks using timer-based interrupts to ensure precise and reliable operation. This approach avoids the use of blocking `delay()` functions in the main loop for critical operations.
+
+\subsubsection{Hardware and Pin Configuration}
+\begin{itemize}
+    \item \textbf{Analog Input (A0):} Reads the conditioned voltage signal from the op-amp circuit.
+    \item \textbf{Interrupt Pin 2:} Connected to the output of the opto switch encoder to count motor rotations. A pull-up resistor is enabled.
+    \item \textbf{Interrupt Pin 3:} Connected to a push button, which acts as a trigger to start the high-speed data logging process. A pull-up resistor is enabled.
+\end{itemize}
+
+\subsubsection{Core Functionalities}
+\begin{enumerate}
+    \item \textbf{Timer-Based Sampling:} The `MsTimer2` library is configured to trigger an interrupt service routine (`sample()`) at a fixed interval of 1 ms. This results in a precise sampling frequency of 1000 Hz for the analog sensor signal.
+
+    \item \textbf{Frequency Measurement:} An external interrupt is attached to pin 2, which calls the `count()` function on every falling edge from the opto switch. A simple software debounce is implemented to prevent multiple triggers from a single pulse. A separate timer, `Timer1`, is configured to call the `calculate()` function every 3 seconds. This function calculates the motor's frequency based on the number of pulses counted in that interval and then resets the pulse counter.
+
+    \item \textbf{Synchronized Data Logging:} A push button on pin 3 provides a manual trigger for high-speed data acquisition. When pressed, the `click()` interrupt function sends a "Start Sampling" string over serial and sets a flag. The `sample()` function then begins sending only the raw voltage data at the full 1 kHz rate for a predefined duration (5 seconds). Once complete, it sends a "Stop Sampling" string and reverts to its normal state.
+
+    \item \textbf{Serial Communication:} The Arduino operates in two modes. The default "monitoring mode" continuously sends comma-separated values of the current sensor voltage and the calculated motor frequency at a low rate. When the data logging is triggered, it switches to "sampling mode," sending only the high-frequency voltage data to be captured by MATLAB.
+\end{enumerate}
+
+\subsubsection{Arduino Source Code}
+\lstinputlisting[language=C++, caption={Arduino Sketch for Data Acquisition (Project.ino)}]{Project/Project.ino}
+
+\subsection{MATLAB Data Acquisition and Analysis}
+The MATLAB script serves as the user interface for capturing and analyzing the sensor data. It synchronizes with the Arduino to ensure a clean data set is recorded.
+
+\begin{enumerate}
+    \item \textbf{Serial Connection:} The script first establishes a serial connection with the Arduino on the specified COM port and at a baud rate of 57600.
+
+    \item \textbf{Triggered Acquisition:} The script actively listens for the "Start Sampling" string from the Arduino. It does not begin recording data until this command is received, ensuring that the logging process starts precisely when the user presses the button on the Arduino board.
+
+    \item \textbf{Data Collection and Termination:} Once triggered, the script enters a loop, reading each incoming line of serial data, converting it to a numeric value, and appending it to a data array. This loop continues until it receives the "Stop Sampling" string, at which point it closes the serial connection.
+
+    \item \textbf{Time and Frequency Domain Analysis:} After the data has been collected, the script performs two key analyses:
+          \begin{itemize}
+              \item \textbf{Time-Domain Plot:} It generates a time vector corresponding to the 1 kHz sampling rate and plots the recorded voltage data against time. This provides a direct visualization of the sensor's output waveform.
+              \item \textbf{Frequency-Domain Analysis:} It applies the Fast Fourier Transform (FFT) to the voltage data to convert it into the frequency domain. It then plots the single-sided amplitude spectrum, which clearly shows the dominant frequency of the vibration.
+          \end{itemize}
+\end{enumerate}
+
+\subsubsection{Matlab Source Code}
+\lstinputlisting[language=Matlab, caption={MATLAB Script for Data Logging and FFT Analysis (Project.m)}]{Project/Project.m}
+
+\section{Calibration and Results}
+The sensor system was calibrated against a known vibration source to validate its accuracy. The calibration was performed by setting a DC motor to generate stable frequencies at 1 Hz, 2 Hz, 3 Hz, 4 Hz, and 5 Hz. The ground truth for each frequency was established using an opto switch encoder, which provided a precise measurement of the motor's rotational speed.
+
+For each target frequency, the sensor's output signal was recorded and analyzed in both the time and frequency domains. A key characteristic observed in the time-domain plots is that the sensor signal is a half-wave rectified sinusoid. This is an expected outcome of the circuit design; since the op-amp circuit lacks a DC bias to lift the signal into the Arduino's positive voltage range, the negative portion of the AC waveform is clipped at 0V by the ADC. While this distorts the waveform, the fundamental frequency information is preserved. However, this rectification introduces harmonics (integer multiples of the fundamental frequency) in the FFT spectrum, which would be eliminated in a biased circuit.
+
+\subsection{1 Hz Vibration}
+The system was first tested with a target frequency of 1 Hz. The FFT analysis correctly identifies the fundamental frequency with a dominant peak exactly at 1.00 Hz. The peak interval analysis, calculated from the time difference between consecutive peaks ($1 / (1.208s - 0.214s)$), provides a measurement of 1.01 Hz.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{Project/1Hz_Calibration_Monitor.png}
+    \caption{Real-time signal from the sensor for a 1 Hz vibration.}
+\end{figure}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{Project/1Hz_FFT.png}
+    \caption{FFT analysis of the signal for a 1 Hz vibration.}
+\end{figure}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{Project/1Hz_Peak_Interval.png}
+    \caption{Peak interval analysis for the 1 Hz vibration.}
+\end{figure}
+
+\subsection{2 Hz Vibration}
+At a target frequency of 2 Hz, the FFT plot shows a strong peak at 2.10 Hz. The peak interval calculation, based on a time gap of $4.124s - 3.644s$, resulted in a frequency of 2.08 Hz, demonstrating continued accuracy.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{Project/2Hz_Calibration_Monitor.png}
+    \caption{Real-time signal from the sensor for a 2 Hz vibration.}
+\end{figure}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{Project/2Hz_FFT.png}
+    \caption{FFT analysis of the signal for a 2 Hz vibration.}
+\end{figure}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{Project/2Hz_Peak_Interval.png}
+    \caption{Peak interval analysis for the 2 Hz vibration.}
+\end{figure}
+
+\subsection{3 Hz Vibration}
+For the 3 Hz test, the FFT spectrum's most prominent peak is located at 2.90 Hz. The peak interval method ($1 / (2.582s - 2.240s)$) measured the frequency at 2.92 Hz. The results remain consistent and accurate.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{Project/3Hz_Calibration_Monitor.png}
+    \caption{Real-time signal from the sensor for a 3 Hz vibration.}
+\end{figure}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{Project/3Hz_FFT.png}
+    \caption{FFT analysis of the signal for a 3 Hz vibration.}
+\end{figure}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{Project/3Hz_Peak_Interval.png}
+    \caption{Peak interval analysis for the 3 Hz vibration.}
+\end{figure}
+
+\subsection{4 Hz Vibration}
+The test at 4 Hz yielded a dominant FFT peak at 4.00 Hz and a peak interval measurement ($1 / (5.140s - 4.886s)$) of 3.94 Hz. The correlation between the reference frequency and the measured frequencies remains strong.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{Project/4Hz_Calibration_Monitor.png}
+    \caption{Real-time signal from the sensor for a 4 Hz vibration.}
+\end{figure}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{Project/4Hz_FFT.png}
+    \caption{FFT analysis of the signal for a 4 Hz vibration.}
+\end{figure}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{Project/4Hz_Peak_Interval.png}
+    \caption{Peak interval analysis for the 4 Hz vibration.}
+\end{figure}
+
+\subsection{5 Hz Vibration}
+In the final calibration test at 5 Hz, the FFT analysis identified the fundamental frequency at 5.10 Hz. The peak interval analysis, from a time difference of $3.940s - 3.742s$, gave a result of 5.05 Hz.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{Project/5Hz_Calibration_Monitor.png}
+    \caption{Real-time signal from the sensor for a 5 Hz vibration.}
+\end{figure}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{Project/5Hz_FFT.png}
+    \caption{FFT analysis of the signal for a 5 Hz vibration.}
+\end{figure}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{Project/5Hz_Peak_Interval.png}
+    \caption{Peak interval analysis for the 5 Hz vibration.}
+\end{figure}
+
+\subsection{Summary of Results}
+The calibration results are summarized in the table below. Both the FFT and Peak Interval methods provided measurements with a high degree of accuracy, showing only minor deviations from the reference frequency.
+
+\begin{table}[H]
+    \centering
+    \caption{Comparison of Reference vs. Measured Frequencies}
+    \label{tab:freq_results}
+    \begin{tabular}{|c|c|c|}
+        \hline
+        \textbf{Reference Frequency (Hz)} & \textbf{FFT Measured Freq. (Hz)} & \textbf{Peak Interval Freq. (Hz)} \\ \hline
+        1.0                               & 1.00                             & 1.01                              \\ \hline
+        2.0                               & 2.10                             & 2.08                              \\ \hline
+        3.0                               & 2.90                             & 2.92                              \\ \hline
+        4.0                               & 4.00                             & 3.94                              \\ \hline
+        5.0                               & 5.10                             & 5.05                              \\ \hline
+    \end{tabular}
+\end{table}
+
+It is important to clarify the role of this procedure. Unlike sensors for force or temperature that require a calibration curve to convert a raw output into a physical unit, frequency measurement is based on a direct, one-to-one mapping. The purpose of this motor-driven test is therefore not to create a calibration curve, but rather to validate the accuracy and reliability of the entire measurement system. By demonstrating that our hardware (sensor, amplifier), data acquisition code (Arduino sampling), and analysis methods (FFT, peak-finding) can correctly report known frequencies across a range of values, we establish confidence in the system's ability to accurately measure an unknown frequency, such as the natural frequency of the cantilever beam.
+
+\section{Cantilever Free Vibration Measurement}
+To demonstrate the sensor's ability to measure transient events, the natural frequency of the cantilever beam itself was determined. This was achieved by manually displacing the end of the beam and allowing it to oscillate freely. The resulting signal captures the classic characteristics of a damped harmonic motion.
+
+As with the motor calibration, the lack of a DC bias in the amplifier circuit results in the negative portion of the induced voltage signal being clipped by the Arduino's ADC. Consequently, the time-domain plot shows a half-wave rectified signal, and the frequency-domain plot contains harmonics in addition to the fundamental frequency.
+
+\subsection{Time-Domain Analysis}
+The time-domain plot of the cantilever's free vibration clearly shows a series of peaks with exponentially decaying amplitude. This decay is due to energy dissipation through air resistance and internal damping within the material. The natural frequency of the system can be calculated by measuring the time period between consecutive peaks.
+
+From the plot, the first peak occurs at $T_1 = 1.193$ seconds and the second peak occurs at $T_2 = 1.267$ seconds. The period of oscillation ($T$) is the difference between these times:
+$$ T = T_2 - T_1 = 1.267s - 1.193s = 0.074s $$
+The natural frequency ($f_n$) is the reciprocal of the period:
+$$ f_n = \frac{1}{T} = \frac{1}{0.074s} \approx 13.51 \, \text{Hz} $$
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{Project/Cantilever_Peak_interval.png}
+    \caption{Time-domain signal of the freely vibrating cantilever, showing damped oscillation.}
+    \label{fig:cantilever_time}
+\end{figure}
+
+\subsection{Frequency-Domain Analysis}
+The Fast Fourier Transform (FFT) of the time-domain signal provides a direct measurement of the system's dominant frequency component. The resulting spectrum shows a distinct, sharp peak corresponding to the cantilever's damped natural frequency.
+
+The data cursor on the plot indicates that this dominant peak is located at \textbf{13.4 Hz}. The smaller peaks at higher frequencies are harmonics resulting from the non-sinusoidal shape of the half-wave rectified input signal.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{Project/Cantilever_FFT.png}
+    \caption{FFT analysis of the cantilever signal, showing a dominant peak at its natural frequency.}
+    \label{fig:cantilever_fft}
+\end{figure}
+
+\subsection{Conclusion of Cantilever Test}
+Both analysis methods provide results that are in very close agreement. The peak interval calculation yielded a natural frequency of 13.51 Hz, while the FFT analysis identified it at 13.4 Hz. This confirms that the natural frequency of the cantilever system is approximately 13.4-13.5 Hz and successfully demonstrates the sensor's capability to measure transient vibrations.
+
+\section{Live Demonstration}
+As required by the project deliverables, videos demonstrating the complete operation of the sensor system have been submitted. These videos provide a practical view of the experimental setup, the data acquisition process, and the real-time analysis.
+
+\begin{itemize}
+    \item \textbf{Calibration Video (Calibration.MOV):} This video showcases the motor-driven calibration setup. It demonstrates the use of the PWM controller to set various stable frequencies and shows the corresponding data being captured and plotted by the MATLAB script.
+
+    \item \textbf{Measurement Video (Measurment.MOV):} This video documents the process of measuring the cantilever beam's natural frequency. It captures the manual displacement of the cantilever and the subsequent damped oscillation signal appearing in the data acquisition interface.
+\end{itemize}
+
+\section{Future Developments}
+The primary area for improvement in this project is the signal conditioning circuit. While the current implementation successfully measures frequency, the clipping of the negative voltage portion of the signal introduces unwanted harmonics and prevents a true representation of the sensor's output. To analyze and demonstrate the effect of this limitation, a simulation was performed in MATLAB.
+
+\subsection{Simulation of Ideal vs. Rectified Signals}
+A MATLAB script was written to generate and compare two signals: an ideal damped sinusoidal wave, $h(t)$, representing the true voltage from the sensor coil, and a half-wave rectified version, $h_{cutoff}(t)$, which mimics the signal measured by the Arduino in our experiment. The time-domain plot in Figure \ref{fig:fd_time} clearly illustrates the difference, with $h_{cutoff}(t)$ having all its negative values set to zero.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{FutureDev/FD_Time_Domain_Signals.png}
+    \caption{Comparison of the ideal damped signal (blue) and the half-wave rectified signal (red).}
+    \label{fig:fd_time}
+\end{figure}
+
+The frequency spectra of these two signals reveal the consequences of this rectification. The FFT of the ideal signal, shown in Figure \ref{fig:fd_fft_h}, is clean and shows a single, sharp peak at the system's natural frequency, with very little energy at other frequencies.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{FutureDev/FD_FFT_h.png}
+    \caption{FFT of the ideal damped sinusoidal signal, `h(t)`.}
+    \label{fig:fd_fft_h}
+\end{figure}
+
+In contrast, the FFT of the rectified signal, shown in Figure \ref{fig:fd_fft_h_cutoff}, contains a prominent peak at the fundamental frequency but is also populated with numerous other peaks corresponding to harmonics. The shape and distribution of these harmonics are remarkably similar to those seen in our experimental cantilever measurement (Figure \ref{fig:cantilever_fft}), confirming that the signal clipping is the cause of these artifacts.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{FutureDev/FD_FFT_h_cutoff.png}
+    \caption{FFT of the half-wave rectified signal, $h_cutoff(t)$.}
+    \label{fig:fd_fft_h_cutoff}
+\end{figure}
+
+\subsection{Proposed Solution: DC Biasing}
+The ideal solution to eliminate this issue is to add a DC bias to the amplifier circuit, which lifts the entire AC signal into the Arduino's positive (0-5V) measurement range.
+
+\subsubsection{Theoretical Implementation}
+The most direct way to achieve this is with a non-inverting amplifier configuration where the ground reference for the input resistor ($R_S$) is connected to a stable DC bias voltage ($V_{BIAS}$) instead of ground. The derivation for the output voltage, shown in Figure \ref{fig:bias_calculation}, confirms the resulting behavior.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{FutureDev/FD_circute.png}
+    \caption{Derivation of the output voltage for a biased non-inverting amplifier.}
+    \label{fig:bias_calculation}
+\end{figure}
+
+The final expression for the output voltage is:
+\begin{equation}
+    V_{o} = V_{in} \left(1 + \frac{R_f}{R_s}\right) + V_{bias}
+\end{equation}
+This equation shows that the output is the sum of the amplified AC input signal and the DC bias voltage. For our application, we would set $V_{BIAS}$ to 2.5V, typically generated using a simple voltage divider from the +5V supply. This would cause the amplified AC signal to oscillate around a 2.5V centerline, preserving the full waveform.
+
+\newpage
+\subsection{MATLAB Simulation Code}
+The MATLAB code used to generate the comparative analysis is included below.
+\lstinputlisting[language=Matlab, caption={MATLAB Script for Simulating Ideal vs. Rectified Damped Signals (FD.m)}]{FutureDev/FD.m}
+
+\section{Conclusion}
+This project successfully met its objective to design, build, and test a magnetic vibration sensor based on Faraday's Law of electromagnetic induction. The fabricated sensor, integrated with an Arduino Uno for data acquisition and MATLAB for analysis, proved to be an effective and low-cost system for measuring low-frequency vibrations.
+
+The system's performance was rigorously validated against a controlled, motor-driven vibration source from 1-5 Hz. The results demonstrated a high degree of accuracy, with both FFT and peak-interval analysis methods correctly identifying the fundamental frequencies with minimal error. Furthermore, the sensor's capability to measure transient events was confirmed by accurately determining the natural frequency of a freely oscillating cantilever beam to be approximately 13.4 Hz.
+
+A key limitation of the current hardware implementation was identified and analyzed: the lack of a DC bias circuit resulted in a half-wave rectified signal being processed by the Arduino. While the fundamental frequency could still be reliably extracted, this introduced predictable harmonics into the frequency spectrum. This finding was corroborated by a simulation that replicated the experimental results. Overall, the project not only produced a functional measurement system but also provided a thorough understanding of its operational principles and a clear path for future improvements.
+
+\end{document}
